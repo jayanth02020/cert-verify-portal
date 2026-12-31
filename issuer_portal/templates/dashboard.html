@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Issuer Dashboard — CertChain</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <style>
+        .tab-btn { padding: 8px 18px; border: none; border-radius: 6px 6px 0 0; cursor: pointer; font-weight: 600; background: #334155; color: #94a3b8; }
+        .tab-btn.active { background: #1e293b; color: #38bdf8; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .btn-danger { background: #ef4444; }
+        .btn-danger:hover { background: #dc2626; }
+        .section-title { margin: 1.5rem 0 0.8rem 0; color: #38bdf8; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <h2>🛠️ CertChain — {{ user_name }}</h2>
+        <div>
+            <span style="color: #94a3b8; margin-right: 12px;">Role: <strong style="color: #38bdf8;">{{ role.replace('_', ' ').title() }}</strong></span>
+            <a href="{{ url_for('logout') }}" class="btn btn-danger">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}" style="padding: 10px; margin-bottom: 10px; border-radius: 6px; background: {{ '#10b981' if category == 'success' else '#ef4444' if category == 'danger' else '#f59e0b' }}22; border: 1px solid {{ '#10b981' if category == 'success' else '#ef4444' if category == 'danger' else '#f59e0b' }}; color: #f8fafc;">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Tab Navigation -->
+        <div style="margin-bottom: 0;">
+            {% if role == 'master_admin' %}
+            <button class="tab-btn active" onclick="switchTab('issuers')">Manage Issuers</button>
+            {% endif %}
+            <button class="tab-btn {% if role != 'master_admin' %}active{% endif %}" onclick="switchTab('students')">Students</button>
+            <button class="tab-btn" onclick="switchTab('issue')">Issue Certificate</button>
+            <button class="tab-btn" onclick="switchTab('records')">Certificate Records</button>
+        </div>
+
+        <!-- ═══════ Tab: Manage Issuers (Master Admin only) ═══════ -->
+        {% if role == 'master_admin' %}
+        <div class="tab-content active" id="tab-issuers">
+            <div class="card">
+                <h3>➕ Register New Institute / Company</h3>
+                <form action="{{ url_for('register_issuer') }}" method="POST">
+                    <div class="grid">
+                        <div>
+                            <div class="form-group">
+                                <label>Issuer Type</label>
+                                <select name="issuer_type" required>
+                                    <option value="institute">Institute</option>
+                                    <option value="company">Company</option>
+                                </select>
+                            </div>
+                            <div class="form-group"><label>Organization Name</label><input type="text" name="name" required></div>
+                            <div class="form-group"><label>Email (login ID)</label><input type="email" name="email" required></div>
+                        </div>
+                        <div>
+                            <div class="form-group"><label>Password</label><input type="password" name="password" required></div>
+                            <div class="form-group">
+                                <label>Ethereum Wallet Address (from Ganache, e.g. Account [1])</label>
+                                <input type="text" name="eth_wallet_address" id="eth_wallet_input" placeholder="0x..." required oninput="this.value = this.value.replace(/.*(0x[a-fA-F0-9]{40}).*/, '$1')">
+                                <small style="color: #94a3b8; font-size: 11px;">Copy address from Ganache (only the 0x... address without BALANCE or ETH).</small>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-success" style="margin-top: 10px;">Register Issuer on Blockchain</button>
+                </form>
+            </div>
+
+            <!-- Current Institutes -->
+            <div class="card">
+                <h3 class="section-title">🏫 Registered Institutes</h3>
+                <table>
+                    <thead><tr><th>Name</th><th>Email</th><th>Wallet</th><th>Action</th></tr></thead>
+                    <tbody>
+                        {% for inst in institutes %}
+                        <tr>
+                            <td>{{ inst.name }}</td>
+                            <td>{{ inst.email }}</td>
+                            <td style="font-size: 12px;">{{ inst.eth_wallet_address[:10] }}…</td>
+                            <td>
+                                <form action="{{ url_for('remove_issuer') }}" method="POST" style="display:inline;">
+                                    <input type="hidden" name="issuer_type" value="institute">
+                                    <input type="hidden" name="issuer_email" value="{{ inst.email }}">
+                                    <button type="submit" class="btn btn-danger" style="padding: 4px 10px; font-size: 12px;" onclick="return confirm('Remove this institute?')">Remove</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" style="text-align:center; color:#94a3b8;">No institutes registered.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Current Companies -->
+            <div class="card">
+                <h3 class="section-title">🏢 Registered Companies</h3>
+                <table>
+                    <thead><tr><th>Name</th><th>Email</th><th>Wallet</th><th>Action</th></tr></thead>
+                    <tbody>
+                        {% for comp in companies %}
+                        <tr>
+                            <td>{{ comp.name }}</td>
+                            <td>{{ comp.email }}</td>
+                            <td style="font-size: 12px;">{{ comp.eth_wallet_address[:10] }}…</td>
+                            <td>
+                                <form action="{{ url_for('remove_issuer') }}" method="POST" style="display:inline;">
+                                    <input type="hidden" name="issuer_type" value="company">
+                                    <input type="hidden" name="issuer_email" value="{{ comp.email }}">
+                                    <button type="submit" class="btn btn-danger" style="padding: 4px 10px; font-size: 12px;" onclick="return confirm('Remove this company?')">Remove</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" style="text-align:center; color:#94a3b8;">No companies registered.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- ═══════ Tab: Students ═══════ -->
+        <div class="tab-content {% if role != 'master_admin' %}active{% endif %}" id="tab-students">
+            <div class="card">
+                <h3>👨‍🎓 Register New Student</h3>
+                <form action="{{ url_for('register_student') }}" method="POST">
+                    <div class="grid">
+                        <div>
+                            <div class="form-group"><label>Student ID / Roll</label><input type="text" name="student_id" required></div>
+                            <div class="form-group"><label>Full Name</label><input type="text" name="name" required></div>
+                            <div class="form-group"><label>Email</label><input type="email" name="email" required></div>
+                            <div class="form-group"><label>Temp Password</label><input type="password" name="password" required></div>
+                        </div>
+                        <div>
+                            <div class="form-group"><label>Department</label><input type="text" name="department" required></div>
+                            <div class="form-group"><label>Graduation Year</label><input type="text" name="grad_year" required></div>
+                            <div class="form-group"><label>CGPA</label><input type="text" name="cgpa" required></div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-success" style="margin-top: 10px;">Register Student</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h3 class="section-title">🎓 Registered Students</h3>
+                <table>
+                    <thead><tr><th>Student ID</th><th>Name</th><th>Email</th><th>Dept</th><th>Grad Year</th><th>CGPA</th></tr></thead>
+                    <tbody>
+                        {% for s in students %}
+                        <tr>
+                            <td>{{ s.student_id }}</td>
+                            <td>{{ s.name }}</td>
+                            <td>{{ s.email }}</td>
+                            <td>{{ s.department }}</td>
+                            <td>{{ s.grad_year }}</td>
+                            <td>{{ s.cgpa }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="6" style="text-align:center; color:#94a3b8;">No students registered yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ═══════ Tab: Issue Certificate ═══════ -->
+        <div class="tab-content" id="tab-issue">
+            <div class="card">
+                <h3>📜 Issue & Hash Certificate</h3>
+                <form action="{{ url_for('issue_certificate') }}" method="POST" enctype="multipart/form-data">
+                    <div class="grid">
+                        <div>
+                            <div class="form-group"><label>Student ID / Roll</label><input type="text" name="student_id" required></div>
+                            <div class="form-group"><label>Full Name</label><input type="text" name="name" required></div>
+                            <div class="form-group"><label>Department</label><input type="text" name="department" required></div>
+                            <div class="form-group"><label>CGPA</label><input type="text" name="cgpa" required></div>
+                        </div>
+                        <div>
+                            <div class="form-group"><label>Passing Year</label><input type="text" name="passing_year" required></div>
+                            <div class="form-group"><label>Class Distinction</label><input type="text" name="distinction" placeholder="e.g. First Class"></div>
+                            <div class="form-group"><label>Certificate PDF</label><input type="file" name="cert_pdf" accept="application/pdf" required></div>
+                            <div class="form-group"><label>Student Photo</label><input type="file" name="student_photo" accept="image/*" required></div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-success" style="margin-top: 10px;">Generate & Push to Blockchain</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ═══════ Tab: Certificate Records ═══════ -->
+        <div class="tab-content" id="tab-records">
+            <div class="card">
+                <h3 class="section-title">📜 Issued Certificates</h3>
+                <table>
+                    <thead><tr><th>Roll No</th><th>Name</th><th>Dept</th><th>Cert Hash</th><th>Issuer</th><th>Status</th><th>Files</th><th>QR</th></tr></thead>
+                    <tbody>
+                        {% for r in certs %}
+                        <tr>
+                            <td>{{ r.student_id }}</td>
+                            <td>{{ r.name }}</td>
+                            <td>{{ r.department }}</td>
+                            <td title="{{ r.cert_hash }}">{{ r.cert_hash[:10] }}…</td>
+                            <td>{{ r.issuer_name or 'N/A' }}</td>
+                            <td>
+                                {% if r.status == 'CONFIRMED' %}
+                                <span style="color: #10b981;">✅ Confirmed</span>
+                                {% else %}
+                                <span style="color: #f59e0b;">⏳ Pending</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if r.cert_pdf %}
+                                <a href="{{ url_for('static', filename='uploads/' + r.cert_pdf) }}" target="_blank">PDF</a> |
+                                {% endif %}
+                                {% if r.student_photo %}
+                                <a href="{{ url_for('static', filename='uploads/' + r.student_photo) }}" target="_blank">Photo</a>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if r.qr_code %}
+                                <a href="{{ url_for('static', filename='qrcodes/' + r.qr_code) }}" target="_blank">QR</a>
+                                {% else %}—{% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="8" style="text-align:center; color:#94a3b8;">No certificates issued yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function switchTab(name) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById('tab-' + name).classList.add('active');
+            event.target.classList.add('active');
+        }
+    </script>
+</body>
+</html>

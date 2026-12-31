@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ issuer_name }} — Accredited {{ issuer_type.title() }} Console</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <style>
+        /* ── Social / Executive Issuer Dashboard Styles ── */
+        .social-header-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            margin-bottom: 2rem;
+            position: relative;
+            box-shadow: var(--shadow-elevated);
+        }
+
+        .social-cover-banner {
+            height: 130px;
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.3) 0%, rgba(99, 102, 241, 0.4) 50%, rgba(16, 185, 129, 0.25) 100%);
+            position: relative;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .social-cover-banner::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px);
+            background-size: 20px 20px;
+            opacity: 0.6;
+        }
+
+        .social-profile-body {
+            padding: 0 2rem 1.75rem 2rem;
+            position: relative;
+        }
+
+        .social-profile-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-top: -50px;
+            margin-bottom: 1.25rem;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .social-avatar-container {
+            display: flex;
+            align-items: flex-end;
+            gap: 20px;
+        }
+
+        .social-avatar {
+            width: 104px;
+            height: 104px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #0284c7 0%, #6366f1 100%);
+            border: 4px solid #05070c;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: #ffffff;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+            position: relative;
+            letter-spacing: 1px;
+        }
+
+        .social-avatar .status-dot {
+            position: absolute;
+            bottom: 4px;
+            right: 4px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #10b981;
+            border: 3px solid #05070c;
+            box-shadow: 0 0 12px #10b981;
+        }
+
+        .social-actions-bar {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .profile-meta-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-top: 6px;
+        }
+
+        .profile-badge-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            color: var(--accent-cyan);
+            padding: 3px 10px;
+            border-radius: var(--radius-pill);
+            font-size: 11.5px;
+            font-weight: 600;
+        }
+
+        /* ── Social Stats Counters Bar ── */
+        .social-stats-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            margin-top: 1.5rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        .social-stat-box {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            transition: all var(--transition-fast);
+        }
+
+        .social-stat-box:hover {
+            border-color: var(--border-hover);
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .social-stat-val {
+            font-size: 1.45rem;
+            font-weight: 800;
+            color: #ffffff;
+            line-height: 1.2;
+        }
+
+        .social-stat-label {
+            font-size: 0.76rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-top: 3px;
+        }
+
+        /* ── Workspace Mode Tabs ── */
+        .workspace-tabs-bar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 1.75rem;
+            border-bottom: 1px solid var(--border-subtle);
+            padding-bottom: 12px;
+        }
+
+        .workspace-tab-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            padding: 10px 22px;
+            border-radius: var(--radius-pill);
+            font-size: 0.92rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .workspace-tab-btn:hover {
+            color: #ffffff;
+            border-color: var(--border-hover);
+        }
+
+        .workspace-tab-btn.active {
+            background: rgba(56, 189, 248, 0.15);
+            border-color: var(--accent-cyan);
+            color: var(--accent-cyan);
+            box-shadow: 0 0 20px -4px rgba(56, 189, 248, 0.35);
+        }
+
+        /* ── Tab 1: Studio Issuance Split View ── */
+        .studio-split-grid {
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        @media (max-width: 1024px) {
+            .studio-split-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ── Live Preview Card ── */
+        .live-preview-card {
+            background: rgba(10, 14, 25, 0.85);
+            border: 1px solid var(--border-accent);
+            border-radius: var(--radius-lg);
+            padding: 1.75rem;
+            position: sticky;
+            top: 86px;
+            box-shadow: 0 16px 45px -10px rgba(0, 0, 0, 0.85), inset 0 0 25px rgba(56, 189, 248, 0.05);
+        }
+
+        .preview-badge-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.25rem;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .preview-qr-placeholder {
+            width: 110px;
+            height: 110px;
+            background: #ffffff;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            color: #05070c;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+            flex-shrink: 0;
+        }
+
+        /* ── Tab 2: Explorer Split View ── */
+        .explorer-split-grid {
+            display: grid;
+            grid-template-columns: 440px 1fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        @media (max-width: 1024px) {
+            .explorer-split-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Feed list */
+        .feed-search-box {
+            position: relative;
+            margin-bottom: 12px;
+        }
+
+        .feed-search-input {
+            width: 100%;
+            background: var(--bg-surface-elevated);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-pill);
+            padding: 11px 42px 11px 40px;
+            color: #ffffff;
+            font-size: 0.88rem;
+            transition: all var(--transition-fast);
+        }
+
+        .feed-search-input:focus {
+            outline: none;
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+            background: #060910;
+        }
+
+        .feed-search-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 15px;
+            pointer-events: none;
+        }
+
+        .feed-clear-btn {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 14px;
+            display: none;
+        }
+
+        .cert-feed-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 800px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .cert-feed-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .cert-feed-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        .cert-feed-item {
+            background: rgba(10, 14, 24, 0.7);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            cursor: pointer;
+            transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex;
+            gap: 14px;
+            align-items: center;
+            position: relative;
+        }
+
+        .cert-feed-item:hover {
+            border-color: var(--border-hover);
+            background: rgba(16, 22, 36, 0.85);
+            transform: translateY(-1px);
+        }
+
+        .cert-feed-item.active {
+            border-color: var(--accent-cyan);
+            background: rgba(14, 25, 45, 0.9);
+            box-shadow: 0 8px 24px -6px rgba(56, 189, 248, 0.22), inset 0 0 0 1px rgba(56, 189, 248, 0.4);
+        }
+
+        .cert-feed-item.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 12px;
+            bottom: 12px;
+            width: 3.5px;
+            background: var(--accent-cyan);
+            border-radius: 0 4px 4px 0;
+            box-shadow: 0 0 10px var(--accent-cyan);
+        }
+
+        .cert-item-icon-circle {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.35rem;
+            flex-shrink: 0;
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.28);
+            color: var(--accent-cyan);
+        }
+
+        .cert-item-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .cert-item-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #ffffff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 2px;
+        }
+
+        .cert-item-subtitle {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .cert-item-tags {
+            display: flex;
+            gap: 6px;
+            margin-top: 6px;
+            flex-wrap: wrap;
+        }
+
+        .cert-micro-pill {
+            font-size: 10.5px;
+            padding: 2px 7px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .cert-micro-pill.pill-score {
+            color: var(--success);
+            background: rgba(16, 185, 129, 0.1);
+            border-color: rgba(16, 185, 129, 0.25);
+            font-weight: 700;
+        }
+
+        .detail-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 2rem;
+            box-shadow: var(--shadow-elevated);
+        }
+
+        .detail-qr-box {
+            background: #ffffff;
+            padding: 10px;
+            border-radius: 14px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .detail-meta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-bottom: 1.5rem;
+        }
+
+        .detail-meta-tile {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: var(--radius-md);
+            padding: 12px 16px;
+        }
+
+        .detail-meta-label {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 4px;
+            display: block;
+        }
+
+        .detail-meta-val {
+            font-size: 0.95rem;
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        .detail-hash-card {
+            background: rgba(6, 9, 16, 0.85);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .copy-pill-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            padding: 4px 10px;
+            border-radius: var(--radius-sm);
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all var(--transition-fast);
+            flex-shrink: 0;
+        }
+
+        .copy-pill-btn:hover {
+            color: #ffffff;
+            border-color: var(--accent-cyan);
+            background: rgba(56, 189, 248, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+
+    <nav class="navbar">
+        <div class="nav-brand">
+            <img src="{{ url_for('static', filename='logo.png') }}" alt="CertChain Logo" class="brand-logo-img">
+            <div class="brand-text">
+                CertChain
+                <span class="brand-badge">{{ issuer_type.title() }} Console</span>
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="{{ url_for('verify') }}" class="btn btn-secondary" style="font-size: 0.86rem; padding: 0.5rem 1.2rem;">
+                🔍 Verify Ledger
+            </a>
+            <a href="{{ url_for('logout') }}" class="btn btn-danger" style="font-size: 0.86rem; padding: 0.5rem 1.2rem;">
+                Sign Out
+            </a>
+        </div>
+    </nav>
+
+    <div class="container" style="max-width: 1280px;">
+        <!-- Flash Notifications -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'success' if category == 'success' else 'danger' if category == 'danger' else 'warning' }}" style="margin-bottom: 1.5rem;">
+                        <span>{{ '✓' if category == 'success' else '⚠' }}</span>
+                        <span>{{ message }}</span>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- ── Social / Executive Organization Banner ── -->
+        <div class="social-header-card">
+            <div class="social-cover-banner"></div>
+            <div class="social-profile-body">
+                <div class="social-profile-top">
+                    <div class="social-avatar-container">
+                        <div class="social-avatar">
+                            {{ (issuer_name[:2] if issuer_name else 'IN')|upper }}
+                            <div class="status-dot" title="EVM Consensus Node Active"></div>
+                        </div>
+                        <div>
+                            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                                <h1 style="font-size: 1.7rem; font-weight: 800; color: #ffffff; margin-bottom: 0;">
+                                    {{ issuer_name }}
+                                </h1>
+                                <span class="profile-badge-pill">
+                                    ✓ Accredited {{ issuer_type.title() }} Signer
+                                </span>
+                            </div>
+                            <div class="profile-meta-row">
+                                <span>Entity: <strong style="color: #ffffff;">{{ 'Academic Institution & University Node' if issuer_type == 'institute' else 'Corporate Office & Employment Registry' }}</strong></span>
+                                <span>•</span>
+                                <span style="display: inline-flex; align-items: center; gap: 6px;">
+                                    Wallet: <code style="color: var(--accent-cyan); font-family: var(--font-mono); font-size: 11px;">{{ wallet_address }}</code>
+                                    <button type="button" class="copy-pill-btn" style="padding: 2px 7px; font-size: 10px;" onclick="copyText('{{ wallet_address }}', this)">Copy</button>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="social-actions-bar">
+                        <a href="{{ url_for('verify') }}" class="btn btn-secondary" style="font-size: 0.84rem; padding: 0.5rem 1.1rem;">
+                            Public Audit ↗
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Executive Stats Strip -->
+                <div class="social-stats-bar">
+                    <div class="social-stat-box">
+                        <div class="social-stat-val">{{ total_minted }}</div>
+                        <div class="social-stat-label">Certificates Minted</div>
+                    </div>
+                    <div class="social-stat-box">
+                        <div class="social-stat-val" style="color: var(--accent-cyan);">{{ students_count }}</div>
+                        <div class="social-stat-label">Registered Students</div>
+                    </div>
+                    <div class="social-stat-box">
+                        <div class="social-stat-val" style="color: #10b981;">EVM Active</div>
+                        <div class="social-stat-label">Consensus State</div>
+                    </div>
+                    <div class="social-stat-box">
+                        <div class="social-stat-val">SHA-256</div>
+                        <div class="social-stat-label">Proof Standard</div>
+                    </div>
+                    <div class="social-stat-box">
+                        <div class="social-stat-val" style="color: #38bdf8;">{{ issuer_type.title() }}</div>
+                        <div class="social-stat-label">Node Authority</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Executive Workspace Tabs ── -->
+        <div class="workspace-tabs-bar">
+            <button type="button" class="workspace-tab-btn active" id="tabBtnIssue" onclick="switchWorkspaceTab('issue')">
+                ⚡ Issue New Credential
+            </button>
+            <button type="button" class="workspace-tab-btn" id="tabBtnLedger" onclick="switchWorkspaceTab('ledger')">
+                📂 Issued Credentials Ledger ({{ total_minted }})
+            </button>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════════════ -->
+        <!-- TAB 1: STUDIO ISSUANCE & LIVE PREVIEW WORKSPACE -->
+        <!-- ══════════════════════════════════════════════════════════════ -->
+        <div id="workspacePaneIssue">
+            <div class="studio-split-grid">
+                <!-- Left: Form -->
+                <div class="card card-featured">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 10px;">
+                        <div>
+                            <div class="eyebrow">BLOCKCHAIN MINTING STUDIO</div>
+                            <h3 style="margin-top: 2px;">📜 Issue New Credential</h3>
+                            <p style="font-size: 0.88rem; margin-top: 4px;">
+                                Cryptographically anchor metadata and official PDF bytes to the Ethereum ledger.
+                            </p>
+                        </div>
+                        <span class="status-pill status-approved">
+                            Authorized Node Signer
+                        </span>
+                    </div>
+
+                    <form action="{{ url_for('issue_certificate') }}" method="POST" enctype="multipart/form-data" id="issuanceForm">
+                        <div class="grid" style="gap: 1.25rem; margin-bottom: 1.25rem;">
+                            <!-- Student ID/Email with registered datalist -->
+                            <div>
+                                <div class="form-group">
+                                    <label>Student Roll / ID / Email *</label>
+                                    <input type="text" name="student_id" id="inp_student_id" list="registered_students_list" required placeholder="e.g. STU1024 or student@college.edu" autocomplete="off">
+                                    <datalist id="registered_students_list">
+                                        {% for s in registered_students %}
+                                            <option value="{{ s.student_id }}">{{ s.name }} ({{ s.email }})</option>
+                                            {% if s.email and s.email != s.student_id %}
+                                            <option value="{{ s.email }}">{{ s.name }} (ID: {{ s.student_id }})</option>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </datalist>
+                                    <small style="color: var(--accent-cyan); font-size: 0.8rem; margin-top: 4px; display: block;">
+                                        🔒 Only students registered in the database can be issued certificates.
+                                    </small>
+                                </div>
+                                <div class="form-group">
+                                    <label>Recipient Full Name *</label>
+                                    <input type="text" name="recipient_name" id="inp_recipient_name" required placeholder="e.g. Alice Smith">
+                                </div>
+                                <div class="form-group">
+                                    <label>Certificate Title / Awarded Credential *</label>
+                                    <input type="text" name="cert_title" id="inp_cert_title" list="cert_title_suggestions" required placeholder="e.g. Degree Certificate, Internship Certificate, Course Completion">
+                                    <datalist id="cert_title_suggestions">
+                                        {% if issuer_type == 'office' %}
+                                            <option value="Internship Certificate">
+                                            <option value="Experience Certificate">
+                                            <option value="Certificate of Employment">
+                                            <option value="Software Engineer Experience Certificate">
+                                            <option value="Achievement & Appreciation Certificate">
+                                        {% else %}
+                                            <option value="Degree Certificate">
+                                            <option value="Bachelor of Engineering Degree">
+                                            <option value="Bachelor of Technology Degree">
+                                            <option value="Course Completion Certificate">
+                                            <option value="Academic Excellence Certificate">
+                                            <option value="Diploma Certificate">
+                                        {% endif %}
+                                    </datalist>
+                                </div>
+                                <div class="form-group">
+                                    <label>Department / Specialization *</label>
+                                    <input type="text" name="department" id="inp_department" required placeholder="e.g. Computer Science & Engineering">
+                                </div>
+                            </div>
+
+                            <!-- Right Form Column -->
+                            <div>
+                                <div class="form-group">
+                                    <label>Score / CGPA / Grade *</label>
+                                    <input type="text" name="score" id="inp_score" required placeholder="e.g. 9.4 CGPA or 92%">
+                                </div>
+                                <div class="form-group">
+                                    <label>Experience / Duration</label>
+                                    <input type="text" name="experience" id="inp_experience" placeholder="e.g. 6 Months Internship / 4 Years B.Tech">
+                                </div>
+                                <div class="form-group">
+                                    <label>Remarks / Academic Accolades</label>
+                                    <input type="text" name="remarks" id="inp_remarks" placeholder="e.g. First Class with Distinction / Honors">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- File Upload Field -->
+                        <div class="form-group" style="background: rgba(255, 255, 255, 0.02); border: 1px dashed var(--border-hover); border-radius: var(--radius-md); padding: 1.5rem; text-align: center; margin-bottom: 1.5rem;">
+                            <label style="font-size: 0.95rem; font-weight: 600; color: #ffffff; display: block; margin-bottom: 6px;">
+                                📄 Official Certificate Document (PDF) *
+                            </label>
+                            <p style="color: var(--text-secondary); font-size: 0.82rem; margin-bottom: 10px;">
+                                The raw binary byte stream will be hashed along with metadata to produce the SHA-256 digest.
+                            </p>
+                            <input type="file" name="pdf_file" id="inp_pdf_file" accept="application/pdf" required style="max-width: 400px; margin: 0 auto; display: block; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: var(--bg-surface-elevated);">
+                        </div>
+
+                        <div style="display: flex; justify-content: flex-end;">
+                            <button type="submit" class="btn btn-primary" style="padding: 0.85rem 2.2rem; font-size: 1rem;">
+                                Sign & Issue to Blockchain →
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Right: Real-time Live Credential Preview Card -->
+                <div class="live-preview-card">
+                    <div class="preview-badge-header">
+                        <span class="eyebrow" style="margin-bottom: 0;">LIVE RECIPIENT PREVIEW</span>
+                        <span class="status-pill status-approved" style="font-size: 11px;">
+                            Draft Preview
+                        </span>
+                    </div>
+
+                    <div style="display: flex; gap: 18px; align-items: flex-start; margin-bottom: 1.25rem;">
+                        <div class="preview-qr-placeholder" title="QR Code will be cryptographically minted on submit">
+                            📱
+                        </div>
+                        <div style="flex: 1; min-width: 0;">
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px;">
+                                <h3 id="prev_recipient_name" style="font-size: 1.25rem; font-weight: 800; color: #ffffff; margin-bottom: 0;">
+                                    Recipient Name
+                                </h3>
+                                <span class="profile-badge-pill" id="prev_cert_badge" style="font-size: 11px;">
+                                    {{ '🎓' if issuer_type == 'institute' else '💼' }} <span id="prev_badge_title">Certificate Title</span>
+                                </span>
+                            </div>
+                            <div style="font-size: 0.84rem; color: var(--text-secondary); margin-bottom: 2px;">
+                                Issued by <strong style="color: var(--accent-cyan);">{{ issuer_name }}</strong> ({{ issuer_type.title() }})
+                            </div>
+                            <div style="font-size: 11px; color: var(--text-muted); font-family: var(--font-mono);" id="prev_student_id">
+                                Roll ID: STU-XXXX
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Metrics Preview Grid -->
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1.25rem;">
+                        <div class="detail-meta-tile">
+                            <span class="detail-meta-label">Department</span>
+                            <span class="detail-meta-val" id="prev_department">Not specified</span>
+                        </div>
+                        <div class="detail-meta-tile">
+                            <span class="detail-meta-label">Score / CGPA</span>
+                            <span class="detail-meta-val" id="prev_score" style="color: var(--success);">--</span>
+                        </div>
+                        <div class="detail-meta-tile" style="grid-column: span 2;">
+                            <span class="detail-meta-label">Experience / Duration</span>
+                            <span class="detail-meta-val" id="prev_experience">--</span>
+                        </div>
+                    </div>
+
+                    <div id="prev_remarks_box" style="background: rgba(255, 255, 255, 0.02); border-left: 3px solid var(--accent-cyan); border-radius: 4px; padding: 10px 14px; margin-bottom: 1.25rem; display: none;">
+                        <span class="detail-meta-label" style="color: var(--text-muted); margin-bottom: 2px;">Official Citation</span>
+                        <em id="prev_remarks" style="color: #ffffff; font-size: 0.88rem;"></em>
+                    </div>
+
+                    <div style="border-top: 1px dashed var(--border-subtle); padding-top: 12px; font-size: 11px; color: var(--text-muted); text-align: center;">
+                        ⚡ Deterministic SHA-256 hash & EVM block confirmation generated on submit.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════════════ -->
+        <!-- TAB 2: ISSUED CREDENTIALS LEDGER & EXPLORER -->
+        <!-- ══════════════════════════════════════════════════════════════ -->
+        <div id="workspacePaneLedger" style="display: none;">
+            {% if certs|length == 0 %}
+                <div class="card" style="text-align: center; padding: 4rem 1.5rem;">
+                    <div style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.5;">📭</div>
+                    <h3 style="color: #ffffff; margin-bottom: 8px;">No Certificates Issued Yet</h3>
+                    <p style="color: var(--text-secondary); max-width: 520px; margin: 0 auto; font-size: 0.95rem;">
+                        Use the "Issue New Credential" tab to mint your first verified blockchain certificate for a registered student.
+                    </p>
+                </div>
+            {% else %}
+                <div class="explorer-split-grid">
+                    <!-- Left: Interactive Search & Feed -->
+                    <div>
+                        <!-- Search Box -->
+                        <div class="feed-search-box">
+                            <span class="feed-search-icon">🔍</span>
+                            <input type="text" id="ledgerSearchInput" class="feed-search-input" placeholder="Search by recipient, title, roll ID, department, or hash..." autocomplete="off">
+                            <button type="button" id="ledgerClearBtn" class="feed-clear-btn" title="Clear search">✕</button>
+                        </div>
+
+                        <!-- Feed Items List -->
+                        <div class="cert-feed-list" id="ledgerFeedList">
+                            {% for cert in certs %}
+                            <div class="cert-feed-item {% if loop.first %}active{% endif %}"
+                                 id="ledger-item-{{ cert.id_str }}"
+                                 data-id="{{ cert.id_str }}"
+                                 data-title="{{ (cert.cert_title or '')|lower }}"
+                                 data-recipient="{{ (cert.recipient_name or cert.name or '')|lower }}"
+                                 data-studentid="{{ (cert.student_id or '')|lower }}"
+                                 data-dept="{{ (cert.department or '')|lower }}"
+                                 data-hash="{{ (cert.hash or '')|lower }}"
+                                 data-score="{{ (cert.score or cert.cgpa or '')|lower }}"
+                                 onclick="selectLedgerCert('{{ cert.id_str }}')">
+                                
+                                <div class="cert-item-icon-circle">
+                                    {{ '🎓' if issuer_type == 'institute' else '💼' }}
+                                </div>
+
+                                <div class="cert-item-content">
+                                    <div class="cert-item-title">
+                                        {{ cert.recipient_name or cert.name }}
+                                    </div>
+                                    <div class="cert-item-subtitle">
+                                        {{ cert.cert_title }} • {{ cert.student_id }}
+                                    </div>
+                                    <div class="cert-item-tags">
+                                        {% if cert.score or cert.cgpa %}
+                                        <span class="cert-micro-pill pill-score">{{ cert.score or cert.cgpa }}</span>
+                                        {% endif %}
+                                        <span class="cert-micro-pill">{{ cert.department or 'General' }}</span>
+                                        <span class="cert-micro-pill" style="color: #38bdf8;">Verified</span>
+                                    </div>
+                                </div>
+                                <div class="cert-item-arrow" style="color: var(--text-muted); font-size: 14px;">➔</div>
+                            </div>
+                            {% endfor %}
+
+                            <div id="ledgerNoMatches" style="text-align: center; padding: 2.5rem 1rem; color: var(--text-muted); display: none;">
+                                🔍 No matching certificates found.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Detailed Inspector Card -->
+                    <div id="ledgerInspectorContainer" style="position: sticky; top: 86px;">
+                        {% for cert in certs %}
+                        <div class="detail-card" id="ledger-detail-{{ cert.id_str }}" style="{% if not loop.first %}display: none;{% endif %}">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+                                <div class="eyebrow" style="margin-bottom: 0;">ISSUED CREDENTIAL RECORD</div>
+                                <span class="status-pill status-approved" style="font-size: 11px;">
+                                    Active On-Chain
+                                </span>
+                            </div>
+
+                            <div style="display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border-subtle);">
+                                {% if cert.qr_path or cert.qr_code %}
+                                <div class="detail-qr-box">
+                                    <img src="{{ url_for('static', filename='qrcodes/' + (cert.qr_path or cert.qr_code)) }}" width="130" height="130" alt="QR Code" style="display: block; border-radius: 6px;">
+                                    <a href="{{ url_for('static', filename='qrcodes/' + (cert.qr_path or cert.qr_code)) }}" download class="btn btn-secondary" style="margin-top: 8px; font-size: 11px; padding: 4px 8px; width: 100%;">
+                                        ⬇ Download QR
+                                    </a>
+                                </div>
+                                {% endif %}
+
+                                <div style="flex: 1; min-width: 220px;">
+                                    <h2 style="font-size: 1.35rem; font-weight: 800; color: #ffffff; margin-bottom: 4px;">
+                                        {{ cert.cert_title }}
+                                    </h2>
+                                    <div style="font-size: 0.95rem; color: var(--text-secondary); margin-bottom: 8px;">
+                                        Awarded to <strong style="color: #ffffff;">{{ cert.recipient_name or cert.name }}</strong>
+                                    </div>
+                                    <div style="font-size: 12px; color: var(--accent-cyan); font-family: var(--font-mono); margin-bottom: 10px;">
+                                        Roll ID: {{ cert.student_id }}
+                                    </div>
+                                    <span class="profile-badge-pill" style="font-size: 11px;">
+                                        Issued by {{ issuer_name }}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Metadata Tiles -->
+                            <div class="detail-meta-grid">
+                                <div class="detail-meta-tile">
+                                    <span class="detail-meta-label">Department / Field</span>
+                                    <span class="detail-meta-val">{{ cert.department or 'General' }}</span>
+                                </div>
+                                <div class="detail-meta-tile">
+                                    <span class="detail-meta-label">Score / CGPA</span>
+                                    <span class="detail-meta-val" style="color: var(--success); font-weight: 700;">{{ cert.score or cert.cgpa or 'N/A' }}</span>
+                                </div>
+                                {% if cert.experience %}
+                                <div class="detail-meta-tile">
+                                    <span class="detail-meta-label">Duration / Term</span>
+                                    <span class="detail-meta-val">{{ cert.experience }}</span>
+                                </div>
+                                {% endif %}
+                                <div class="detail-meta-tile">
+                                    <span class="detail-meta-label">Recorded Timestamp</span>
+                                    <span class="detail-meta-val" style="font-size: 0.85rem;">{{ cert.issue_date or (cert.created_at.strftime('%Y-%m-%d %H:%M:%S') if cert.created_at else 'Verified') }}</span>
+                                </div>
+                            </div>
+
+                            {% if cert.remarks %}
+                            <div style="background: rgba(255, 255, 255, 0.02); border-left: 3px solid var(--accent-cyan); border-radius: 4px; padding: 10px 14px; margin-bottom: 1.25rem;">
+                                <span class="detail-meta-label" style="color: var(--text-secondary); margin-bottom: 2px;">Official Citation</span>
+                                <em style="color: #ffffff; font-size: 0.92rem;">"{{ cert.remarks }}"</em>
+                            </div>
+                            {% endif %}
+
+                            <!-- Hashes -->
+                            <div style="margin-bottom: 1.5rem;">
+                                <span class="detail-meta-label">Tamper-Proof SHA-256 Digest</span>
+                                <div class="detail-hash-card">
+                                    <span class="detail-hash-text">{{ cert.hash or cert.cert_hash }}</span>
+                                    <button type="button" class="copy-pill-btn" onclick="copyText('{{ cert.hash or cert.cert_hash }}', this)">📋 Copy</button>
+                                </div>
+
+                                {% if cert.tx_hash %}
+                                <span class="detail-meta-label" style="margin-top: 8px;">Blockchain Transaction Tx</span>
+                                <div class="detail-hash-card">
+                                    <span class="detail-hash-text" style="color: var(--text-secondary);">{{ cert.tx_hash }}</span>
+                                    <button type="button" class="copy-pill-btn" onclick="copyText('{{ cert.tx_hash }}', this)">📋 Copy</button>
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <!-- PDF link -->
+                            {% if cert.pdf_path or cert.cert_pdf %}
+                            <div style="padding-top: 1rem; border-top: 1px solid var(--border-subtle);">
+                                <a href="{{ url_for('static', filename='uploads/' + (cert.pdf_path or cert.cert_pdf)) }}" target="_blank" class="btn btn-primary" style="font-size: 0.88rem; padding: 0.6rem 1.4rem;">
+                                    📄 View Official Certificate PDF ↗
+                                </a>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='interactions.js') }}"></script>
+    <script>
+        const registeredStudents = {{ registered_students|tojson|safe }};
+
+        // Workspace tab switching (Issue vs Ledger)
+        function switchWorkspaceTab(tab) {
+            const paneIssue = document.getElementById('workspacePaneIssue');
+            const paneLedger = document.getElementById('workspacePaneLedger');
+            const btnIssue = document.getElementById('tabBtnIssue');
+            const btnLedger = document.getElementById('tabBtnLedger');
+
+            if (tab === 'issue') {
+                paneIssue.style.display = 'block';
+                paneLedger.style.display = 'none';
+                btnIssue.classList.add('active');
+                btnLedger.classList.remove('active');
+            } else {
+                paneIssue.style.display = 'none';
+                paneLedger.style.display = 'block';
+                btnIssue.classList.remove('active');
+                btnLedger.classList.add('active');
+            }
+        }
+
+        // Ledger certificate selection
+        function selectLedgerCert(id) {
+            document.querySelectorAll('.cert-feed-item').forEach(item => item.classList.remove('active'));
+            const activeItem = document.getElementById('ledger-item-' + id);
+            if (activeItem) activeItem.classList.add('active');
+
+            document.querySelectorAll('#ledgerInspectorContainer .detail-card').forEach(card => card.style.display = 'none');
+            const activeDetail = document.getElementById('ledger-detail-' + id);
+            if (activeDetail) activeDetail.style.display = 'block';
+
+            if (window.innerWidth <= 1024 && activeDetail) {
+                activeDetail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+
+        // Ledger search filter
+        function filterLedger() {
+            const query = document.getElementById('ledgerSearchInput').value.trim().toLowerCase();
+            const clearBtn = document.getElementById('ledgerClearBtn');
+            if (clearBtn) clearBtn.style.display = query ? 'block' : 'none';
+
+            let visibleCount = 0;
+            let firstId = null;
+
+            document.querySelectorAll('#ledgerFeedList .cert-feed-item').forEach(item => {
+                const title = item.dataset.title || '';
+                const recipient = item.dataset.recipient || '';
+                const studentId = item.dataset.studentid || '';
+                const dept = item.dataset.dept || '';
+                const hash = item.dataset.hash || '';
+                const score = item.dataset.score || '';
+
+                const combined = `${title} ${recipient} ${studentId} ${dept} ${hash} ${score}`.toLowerCase();
+                const matches = !query || combined.includes(query);
+
+                if (matches) {
+                    item.style.display = 'flex';
+                    visibleCount++;
+                    if (!firstId) firstId = item.dataset.id;
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+
+            const noMatches = document.getElementById('ledgerNoMatches');
+            if (noMatches) noMatches.style.display = (visibleCount === 0) ? 'block' : 'none';
+
+            if (firstId) {
+                selectLedgerCert(firstId);
+            }
+        }
+
+        // 1-Click Copy helper
+        function copyText(text, btn) {
+            navigator.clipboard.writeText(text).then(() => {
+                const orig = btn.innerHTML;
+                btn.innerHTML = '✓ Copied!';
+                btn.style.color = '#10b981';
+                btn.style.borderColor = '#10b981';
+                setTimeout(() => {
+                    btn.innerHTML = orig;
+                    btn.style.color = '';
+                    btn.style.borderColor = '';
+                }, 2000);
+            }).catch(err => {
+                console.error('Copy failed:', err);
+            });
+        }
+
+        // Real-time live preview update
+        function updateLivePreview() {
+            const recName = document.getElementById('inp_recipient_name').value.trim();
+            const certTitle = document.getElementById('inp_cert_title').value.trim();
+            const studentId = document.getElementById('inp_student_id').value.trim();
+            const department = document.getElementById('inp_department').value.trim();
+            const score = document.getElementById('inp_score').value.trim();
+            const experience = document.getElementById('inp_experience').value.trim();
+            const remarks = document.getElementById('inp_remarks').value.trim();
+
+            document.getElementById('prev_recipient_name').textContent = recName || 'Recipient Name';
+            document.getElementById('prev_badge_title').textContent = certTitle || 'Certificate Title';
+            document.getElementById('prev_student_id').textContent = studentId ? `Roll ID: ${studentId}` : 'Roll ID: STU-XXXX';
+            document.getElementById('prev_department').textContent = department || 'Not specified';
+            document.getElementById('prev_score').textContent = score || '--';
+            document.getElementById('prev_experience').textContent = experience || '--';
+
+            const remarksBox = document.getElementById('prev_remarks_box');
+            const remarksEl = document.getElementById('prev_remarks');
+            if (remarks) {
+                remarksEl.textContent = `"${remarks}"`;
+                remarksBox.style.display = 'block';
+            } else {
+                remarksBox.style.display = 'none';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Live preview binding
+            ['inp_recipient_name', 'inp_cert_title', 'inp_student_id', 'inp_department', 'inp_score', 'inp_experience', 'inp_remarks'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.addEventListener('input', updateLivePreview);
+            });
+
+            // Auto-populate from registered students
+            const studentInput = document.getElementById('inp_student_id');
+            const recipientNameInput = document.getElementById('inp_recipient_name');
+            const departmentInput = document.getElementById('inp_department');
+            const scoreInput = document.getElementById('inp_score');
+
+            if (studentInput) {
+                studentInput.addEventListener('input', function() {
+                    const val = this.value.trim().toLowerCase();
+                    if (!val) return;
+                    const match = registeredStudents.find(s => 
+                        (s.student_id && s.student_id.toLowerCase() === val) ||
+                        (s.email && s.email.toLowerCase() === val)
+                    );
+                    if (match) {
+                        if (match.name && recipientNameInput && !recipientNameInput.dataset.userEdited) {
+                            recipientNameInput.value = match.name;
+                        }
+                        if (match.department && departmentInput && !departmentInput.dataset.userEdited) {
+                            departmentInput.value = match.department;
+                        }
+                        if (match.cgpa && scoreInput && !scoreInput.dataset.userEdited) {
+                            scoreInput.value = match.cgpa;
+                        }
+                        updateLivePreview();
+                    }
+                });
+            }
+
+            if (recipientNameInput) {
+                recipientNameInput.addEventListener('input', () => { recipientNameInput.dataset.userEdited = "true"; });
+            }
+            if (departmentInput) {
+                departmentInput.addEventListener('input', () => { departmentInput.dataset.userEdited = "true"; });
+            }
+
+            // Ledger search listeners
+            const ledgerSearch = document.getElementById('ledgerSearchInput');
+            if (ledgerSearch) {
+                ledgerSearch.addEventListener('input', filterLedger);
+            }
+            const ledgerClear = document.getElementById('ledgerClearBtn');
+            if (ledgerClear) {
+                ledgerClear.addEventListener('click', () => {
+                    if (ledgerSearch) ledgerSearch.value = '';
+                    filterLedger();
+                });
+            }
+        });
+    </script>
+</body>
+</html>

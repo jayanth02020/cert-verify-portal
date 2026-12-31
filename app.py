@@ -147,6 +147,18 @@ def issue_certificate():
         flash("Please upload both Certificate PDF and Student Photo!", "warning")
         return redirect(url_for("admin_dashboard"))
 
+    # Verify student exists in MongoDB
+    if mongo_connected:
+        existing_student = students_col.find_one({
+            "$or": [
+                {"student_id": {"$regex": f"^{re.escape(student_id)}$", "$options": "i"}},
+                {"email": {"$regex": f"^{re.escape(student_id)}$", "$options": "i"}},
+            ]
+        })
+        if not existing_student:
+            flash(f"Student '{student_id}' does not exist in the database. Certificates can only be issued to students who exist in the database.", "danger")
+            return redirect(url_for("admin_dashboard"))
+
     cert_filename = secure_filename(f"{student_id}_cert_{cert_pdf.filename}")
     photo_filename = secure_filename(f"{student_id}_photo_{student_photo.filename}")
 
@@ -198,20 +210,6 @@ def issue_certificate():
             }},
             upsert=True
         )
-
-        # 2. If student isn't registered yet, create default account with password '123'
-        existing_student = students_col.find_one({"student_id": student_id})
-        if not existing_student:
-            students_col.insert_one({
-                "student_id": student_id,
-                "name": name,
-                "email": f"{student_id.lower()}@college.edu",
-                "password": "123",
-                "department": department,
-                "grad_year": passing_year,
-                "cgpa": cgpa,
-                "created_at": datetime.now()
-            })
 
     flash("Certificate issued & recorded on Blockchain!", "success")
     return redirect(url_for("view_records"))

@@ -1,5 +1,8 @@
-import json
+"""
+deploy_contract.py — Compiles and deploys CertificateRegistry.sol to Ganache.
+"""
 import os
+import json
 from solcx import compile_standard, install_solc
 from web3 import Web3
 from dotenv import load_dotenv
@@ -10,17 +13,18 @@ GANACHE_URL = os.getenv("GANACHE_URL", "http://127.0.0.1:7545")
 w3 = Web3(Web3.HTTPProvider(GANACHE_URL))
 
 if not w3.is_connected():
-    raise ConnectionError(f"Could not connect to Ganache at {GANACHE_URL}")
+    raise ConnectionError(f"Could not connect to Ganache RPC at {GANACHE_URL}")
 
 install_solc("0.8.0")
 
-with open("contract/Certificate.sol", "r") as file:
-    cert_sol = file.read()
+contract_path = os.path.join("contract", "CertificateRegistry.sol")
+with open(contract_path, "r", encoding="utf-8") as f:
+    source_code = f.read()
 
 compiled_sol = compile_standard(
     {
         "language": "Solidity",
-        "sources": {"Certificate.sol": {"content": cert_sol}},
+        "sources": {"CertificateRegistry.sol": {"content": source_code}},
         "settings": {
             "outputSelection": {
                 "*": {"*": ["abi", "metadata", "evm.bytecode", "evm.sourceMap"]}
@@ -30,23 +34,25 @@ compiled_sol = compile_standard(
     solc_version="0.8.0",
 )
 
-bytecode = compiled_sol["contracts"]["Certificate.sol"]["CertificateRegistry"]["evm"]["bytecode"]["object"]
-abi = compiled_sol["contracts"]["Certificate.sol"]["CertificateRegistry"]["abi"]
+bytecode = compiled_sol["contracts"]["CertificateRegistry.sol"]["CertificateRegistry"]["evm"]["bytecode"]["object"]
+abi = compiled_sol["contracts"]["CertificateRegistry.sol"]["CertificateRegistry"]["abi"]
 
-# Save ABI
-os.makedirs("contract", exist_ok=True)
-with open("contract/Certificate_abi.json", "w") as f:
+# Save ABI file
+abi_file_path = os.path.join("contract", "CertificateRegistry_abi.json")
+with open(abi_file_path, "w", encoding="utf-8") as f:
     json.dump(abi, f, indent=4)
 
-account = w3.eth.accounts[0]
-CertificateRegistry = w3.eth.contract(abi=abi, bytecode=bytecode)
+# Master Admin is deployer (accounts[0])
+master_admin = w3.eth.accounts[0]
+contract_factory = w3.eth.contract(abi=abi, bytecode=bytecode)
 
-tx_hash = CertificateRegistry.constructor().transact({"from": account})
-tx_receipt = w3.eth.wait_for_transaction_receipt(tx_hash)
+print(f"Deploying CertificateRegistry from MasterAdmin ({master_admin})...")
+tx_hash = contract_factory.constructor().transact({"from": master_admin})
+receipt = w3.eth.wait_for_transaction_receipt(tx_hash)
 
 print("=" * 60)
-print(f"Contract Deployed Successfully!")
-print(f"Contract Address : {tx_receipt.contractAddress}")
-print(f"Admin Account    : {account}")
+print("Contract Deployed Successfully!")
+print(f"Contract Address : {receipt.contractAddress}")
+print(f"Master Admin     : {master_admin}")
 print("=" * 60)
-print("Copy this Contract Address into your .env file as CONTRACT_ADDRESS")
+print(f"Paste this address into your .env as CONTRACT_ADDRESS={receipt.contractAddress}")

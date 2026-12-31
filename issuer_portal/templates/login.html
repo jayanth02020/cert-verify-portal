@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Issuer Portal — Login</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <h2>🛠️ CertChain — Issuer Portal</h2>
+    </nav>
+
+    <div class="container" style="max-width: 440px; margin-top: 4rem;">
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}" style="padding: 10px; margin-bottom: 10px; border-radius: 6px; background: {{ '#10b981' if category == 'success' else '#ef4444' if category == 'danger' else '#f59e0b' }}22; border: 1px solid {{ '#10b981' if category == 'success' else '#ef4444' if category == 'danger' else '#f59e0b' }}; color: #f8fafc;">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="card">
+            <h3>🔑 Issuer Login</h3>
+            <form method="POST" action="{{ url_for('login') }}">
+                <div class="form-group">
+                    <label>Role</label>
+                    <select name="role">
+                        <option value="master_admin">Master Admin</option>
+                        <option value="institute">Institute</option>
+                        <option value="company">Company</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Username / Email</label>
+                    <input type="text" name="username" required placeholder="admin username or email">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" name="password" required placeholder="Enter password">
+                </div>
+                <button type="submit" class="btn btn-success" style="width: 100%;">Sign In</button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

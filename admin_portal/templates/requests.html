@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Issuer Approval Queue — Master Governance</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <div class="hero-arc-bg"></div>
+
+    <nav class="navbar">
+        <div class="nav-brand">
+            <img src="{{ url_for('static', filename='logo.png') }}" alt="CertChain Logo" class="brand-logo-img">
+            <div class="brand-text">
+                CertChain
+                <span class="brand-badge">Governance</span>
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="{{ url_for('view_requests') }}" class="btn btn-primary" style="font-size: 13px; padding: 6px 14px;">⏳ Approvals Queue</a>
+            <a href="{{ url_for('view_accounts') }}" class="btn btn-secondary" style="font-size: 13px; padding: 6px 14px;">👥 Account Control</a>
+            <span style="color: var(--text-dim); margin: 0 4px;">|</span>
+            <span style="color: var(--accent-cyan); font-size: 13px; font-weight: 600;">Master Admin</span>
+            <a href="{{ url_for('logout') }}" class="btn btn-danger" style="font-size: 13px; padding: 6px 14px;">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Flash notifications -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'success' if category == 'success' else 'danger' if category == 'danger' else 'warning' }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Header -->
+        <div style="margin-bottom: 2rem;">
+            <div class="eyebrow">CONSENSUS REGISTRY • ISSUER ONBOARDING</div>
+            <h1 class="hero-title" style="font-size: 2.2rem; margin-bottom: 0.5rem;">
+                Issuer Authorization <span class="gradient-text">Queue</span>
+            </h1>
+            <p class="hero-subtitle" style="margin-bottom: 0;">
+                Review institutional admission requests and authorize smart contract signer privileges via EIP-55 Ethereum wallets.
+            </p>
+        </div>
+
+        {% set total_pending = (pending_institutes|length) + (pending_offices|length) %}
+
+        <!-- Pending Approval Queue Card -->
+        <div class="card card-featured">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 10px;">
+                <div>
+                    <h3>⏳ Pending Accreditation Requests</h3>
+                    <p style="font-size: 0.88rem; margin-top: 2px;">
+                        Assign an unused Ganache wallet address to execute <code>addIssuer(address)</code> on the ledger.
+                    </p>
+                </div>
+                <span class="status-pill {{ 'status-pending' if total_pending > 0 else 'status-approved' }}">
+                    {{ total_pending }} In Queue
+                </span>
+            </div>
+
+            {% if total_pending == 0 %}
+                <div style="text-align: center; padding: 3rem 1rem; background: rgba(255, 255, 255, 0.01); border-radius: var(--radius-md); border: 1px dashed var(--border-subtle);">
+                    <div style="font-size: 2rem; margin-bottom: 0.5rem;">✨</div>
+                    <div style="font-weight: 600; color: #10b981; font-size: 1.1rem; margin-bottom: 4px;">Queue is Clean</div>
+                    <p style="color: var(--text-muted); font-size: 0.88rem;">There are no unassigned registration requests awaiting authorization.</p>
+                </div>
+            {% else %}
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Entity Classification</th>
+                                <th>Organization Name</th>
+                                <th>Email / Contact</th>
+                                <th>Assign Ethereum Wallet</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for inst in pending_institutes %}
+                            <tr>
+                                <td>
+                                    <span style="background: rgba(56, 189, 248, 0.12); color: var(--accent-cyan); border: 1px solid rgba(56, 189, 248, 0.3); padding: 3px 10px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 700; text-transform: uppercase;">
+                                        Institute
+                                    </span>
+                                </td>
+                                <td><strong style="color: #ffffff;">{{ inst.name }}</strong></td>
+                                <td><span style="color: var(--text-secondary);">{{ inst.email }}</span></td>
+                                <form action="{{ url_for('approve_issuer', role='institute', user_id=inst._id) }}" method="POST">
+                                <td>
+                                    <input type="text" name="wallet_address" list="ganache_accounts" placeholder="0x..." required style="padding: 6px 12px; font-size: 12px; font-family: var(--font-mono); width: 260px;">
+                                </td>
+                                <td>
+                                    <button type="submit" class="btn btn-primary" style="padding: 6px 14px; font-size: 12px;">
+                                        Approve on Chain ↗
+                                    </button>
+                                </td>
+                                </form>
+                            </tr>
+                            {% endfor %}
+
+                            {% for off in pending_offices %}
+                            <tr>
+                                <td>
+                                    <span style="background: rgba(245, 158, 11, 0.12); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.3); padding: 3px 10px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 700; text-transform: uppercase;">
+                                        Office
+                                    </span>
+                                </td>
+                                <td><strong style="color: #ffffff;">{{ off.name }}</strong></td>
+                                <td><span style="color: var(--text-secondary);">{{ off.email }}</span></td>
+                                <form action="{{ url_for('approve_issuer', role='office', user_id=off._id) }}" method="POST">
+                                <td>
+                                    <input type="text" name="wallet_address" list="ganache_accounts" placeholder="0x..." required style="padding: 6px 12px; font-size: 12px; font-family: var(--font-mono); width: 260px;">
+                                </td>
+                                <td>
+                                    <button type="submit" class="btn btn-primary" style="padding: 6px 14px; font-size: 12px;">
+                                        Approve on Chain ↗
+                                    </button>
+                                </td>
+                                </form>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Datalist for Available Ganache Accounts -->
+        <datalist id="ganache_accounts">
+            {% for acct in available_accounts %}
+                <option value="{{ acct }}">{{ acct }}</option>
+            {% endfor %}
+        </datalist>
+
+        <!-- Approved Issuers Registry Table -->
+        <div class="card" style="margin-top: 3rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <div>
+                    <h3>✅ Active Accredited Issuers</h3>
+                    <p style="font-size: 0.88rem; margin-top: 2px;">
+                        Entities currently authorized in the <code>authorizedIssuers</code> mapping on-chain.
+                    </p>
+                </div>
+                <span class="badge" style="background: rgba(255,255,255,0.06); color: var(--text-secondary); padding: 4px 12px; border-radius: var(--radius-pill); font-size: 12px;">
+                    {{ (approved_institutes|length) + (approved_offices|length) }} active
+                </span>
+            </div>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Entity</th>
+                            <th>Organization Name</th>
+                            <th>Email</th>
+                            <th>On-Chain Signer Wallet</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for inst in approved_institutes %}
+                        <tr>
+                            <td>
+                                <span style="background: rgba(56, 189, 248, 0.1); color: var(--accent-cyan); border: 1px solid rgba(56, 189, 248, 0.25); padding: 2px 8px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 600;">
+                                    Institute
+                                </span>
+                            </td>
+                            <td><strong style="color: #ffffff;">{{ inst.name }}</strong></td>
+                            <td><span style="color: var(--text-secondary);">{{ inst.email }}</span></td>
+                            <td>
+                                <code style="color: var(--accent-cyan); font-family: var(--font-mono); font-size: 12px; background: rgba(56, 189, 248, 0.08); padding: 3px 8px; border-radius: 4px;">
+                                    {{ inst.wallet_address }}
+                                </code>
+                            </td>
+                            <td><span class="status-pill status-approved">Approved</span></td>
+                        </tr>
+                        {% endfor %}
+                        {% for off in approved_offices %}
+                        <tr>
+                            <td>
+                                <span style="background: rgba(245, 158, 11, 0.1); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.25); padding: 2px 8px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 600;">
+                                    Office
+                                </span>
+                            </td>
+                            <td><strong style="color: #ffffff;">{{ off.name }}</strong></td>
+                            <td><span style="color: var(--text-secondary);">{{ off.email }}</span></td>
+                            <td>
+                                <code style="color: var(--warning); font-family: var(--font-mono); font-size: 12px; background: rgba(245, 158, 11, 0.08); padding: 3px 8px; border-radius: 4px;">
+                                    {{ off.wallet_address }}
+                                </code>
+                            </td>
+                            <td><span class="status-pill status-approved">Approved</span></td>
+                        </tr>
+                        {% endfor %}
+                        {% if (approved_institutes|length + approved_offices|length) == 0 %}
+                        <tr>
+                            <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 3rem 1rem;">
+                                No accredited issuers currently registered.
+                            </td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='interactions.js') }}"></script>
+</body>
+</html>

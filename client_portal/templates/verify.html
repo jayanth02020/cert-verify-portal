@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ledger Verification — CertChain</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <script src="https://unpkg.com/html5-qrcode"></script>
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <div class="hero-arc-bg"></div>
+
+    <nav class="navbar">
+        <div class="nav-brand">
+            <img src="{{ url_for('static', filename='logo.png') }}" alt="CertChain Logo" class="brand-logo-img">
+            <div class="brand-text">
+                CertChain
+                <span class="brand-badge">Verification</span>
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="{{ url_for('index') }}" class="btn btn-secondary">← Back to Portal</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Header -->
+        <div style="margin-bottom: 2.5rem; text-align: center;">
+            <div class="eyebrow" style="justify-content: center;">IMMUTABLE AUDIT • ZERO-KNOWLEDGE PROOF</div>
+            <h1 class="hero-title" style="margin: 0 auto 0.75rem auto;">
+                Verify Any Credential <span class="gradient-text">On-Chain</span>.
+            </h1>
+            <p class="hero-subtitle" style="margin: 0 auto; max-width: 600px;">
+                Authenticate digital academic credentials against the Ethereum ledger with tamper-proof cryptographic certainty.
+            </p>
+        </div>
+
+        <!-- Verification Methods Grid -->
+        <div class="grid" style="gap: 2rem; margin-bottom: 2.5rem;">
+            <!-- Option 1: Upload QR / Enter Hash -->
+            <div class="card card-featured">
+                <div style="margin-bottom: 1.25rem;">
+                    <h3>⚡ Direct Cryptographic Lookup</h3>
+                    <p style="font-size: 0.88rem;">
+                        Upload the certificate QR code or paste its SHA-256 digest directly to probe the smart contract.
+                    </p>
+                </div>
+                <form method="POST" enctype="multipart/form-data" id="verifyForm">
+                    <div class="form-group" style="background: rgba(255, 255, 255, 0.02); border: 1px dashed var(--border-hover); border-radius: var(--radius-md); padding: 1.25rem; text-align: center;">
+                        <label style="font-size: 0.88rem; font-weight: 600; color: #ffffff; display: block; margin-bottom: 6px;">
+                            Upload QR Code Graphic
+                        </label>
+                        <input type="file" name="qr_file" id="qr_file_input" accept="image/*" style="margin: 0 auto; display: block; font-size: 12px;">
+                        <small id="scan_status" style="color: var(--accent-cyan); display: block; margin-top: 8px; font-weight: 500; font-family: var(--font-mono); font-size: 12px;"></small>
+                    </div>
+
+                    <div style="display: flex; align-items: center; margin: 1.25rem 0; gap: 12px;">
+                        <div style="flex: 1; height: 1px; background: var(--border-subtle);"></div>
+                        <span style="color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600;">OR PASTE HASH</span>
+                        <div style="flex: 1; height: 1px; background: var(--border-subtle);"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Certificate SHA-256 Hash</label>
+                        <input type="text" name="cert_hash" id="cert_hash_input" placeholder="e.g. 7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069" style="font-family: var(--font-mono); font-size: 13px;">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.8rem; margin-top: 0.5rem;">
+                        Verify on Blockchain →
+                    </button>
+                </form>
+            </div>
+
+            <!-- Option 2: Live Camera Scan -->
+            <div class="card">
+                <div style="margin-bottom: 1.25rem;">
+                    <h3>📷 Live Optical Scanner</h3>
+                    <p style="font-size: 0.88rem;">
+                        Position any physical or digital CertChain QR code inside the viewfinder for instant real-time verification.
+                    </p>
+                </div>
+                <div style="background: rgba(0, 0, 0, 0.4); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px; min-height: 280px; display: flex; align-items: center; justify-content: center;">
+                    <div id="reader" style="width: 100%; border-radius: 8px; overflow: hidden;"></div>
+                </div>
+                <div style="margin-top: 12px; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted);">
+                    <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #10b981; box-shadow: 0 0 6px #10b981;"></span>
+                    Optical scanner active (10 fps feed)
+                </div>
+            </div>
+        </div>
+
+        <!-- Verification Results Presentation -->
+        {% if result %}
+        <div class="card" style="margin-top: 2rem; border-color: {{ 'rgba(16, 185, 129, 0.4)' if result.status == 'VALID' else 'rgba(239, 68, 68, 0.4)' }}; box-shadow: 0 0 40px {{ 'rgba(16, 185, 129, 0.15)' if result.status == 'VALID' else 'rgba(239, 68, 68, 0.15)' }};">
+            {% if result.status == 'VALID' %}
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid var(--border-subtle); padding-bottom: 1.25rem; margin-bottom: 1.5rem;">
+                    <div class="badge-valid" style="margin: 0;">
+                        ✅ GENUINE VERIFIED LEDGER RECORD
+                    </div>
+                    <span class="status-pill status-approved" style="font-size: 12px;">
+                        Status: Active & Valid
+                    </span>
+                </div>
+
+                <div class="grid" style="gap: 2rem;">
+                    <div>
+                        <div style="margin-bottom: 14px;">
+                            <span style="color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; display: block; margin-bottom: 2px;">Recipient Full Name</span>
+                            <strong style="font-size: 1.3rem; color: #ffffff;">{{ result.recipient_name or result.name }}</strong>
+                        </div>
+                        <div style="margin-bottom: 14px;">
+                            <span style="color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; display: block; margin-bottom: 2px;">Certificate Awarded</span>
+                            <strong style="font-size: 1.15rem; color: var(--accent-cyan); display: flex; align-items: center; gap: 6px;">
+                                📜 {{ result.cert_title or 'Verified Certificate' }}
+                            </strong>
+                        </div>
+                        <div style="margin-bottom: 14px;">
+                            <span style="color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; display: block; margin-bottom: 2px;">Student Roll / ID</span>
+                            <code style="font-family: var(--font-mono); font-size: 13px; color: var(--accent-cyan); background: rgba(56, 189, 248, 0.08); padding: 3px 8px; border-radius: 4px;">{{ result.student_id }}</code>
+                        </div>
+                        <div style="margin-bottom: 14px;">
+                            <span style="color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; display: block; margin-bottom: 2px;">Department / Track</span>
+                            <span style="color: var(--text-primary); font-weight: 500;">{{ result.department }}</span>
+                        </div>
+                        <div style="margin-bottom: 14px;">
+                            <span style="color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; display: block; margin-bottom: 2px;">Score / Grade Metric</span>
+                            <span style="background: rgba(16, 185, 129, 0.12); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); padding: 2px 10px; border-radius: 4px; font-weight: 700; font-size: 13px;">
+                                {{ result.score }}
+                            </span>
+                        </div>
+                        {% if result.experience and result.experience != 'N/A' %}
+                        <div style="margin-bottom: 14px;">
+                            <span style="color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; display: block; margin-bottom: 2px;">Experience / Term</span>
+                            <span style="color: var(--text-primary);">{{ result.experience }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div>
+                        <div style="margin-bottom: 14px;">
+                            <span style="color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; display: block; margin-bottom: 2px;">Accredited Issuer</span>
+                            <span style="font-size: 1.1rem; font-weight: 600; color: #ffffff;">{{ result.issuer_name }}</span>
+                            <span style="color: var(--accent-cyan); font-size: 12px; margin-left: 6px;">({{ result.issuer_type }})</span>
+                        </div>
+                        <div style="margin-bottom: 14px;">
+                            <span style="color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; display: block; margin-bottom: 2px;">Signer Wallet Address</span>
+                            <code style="font-family: var(--font-mono); font-size: 12px; color: var(--accent-cyan);">{{ result.issuer_address }}</code>
+                        </div>
+                        <div style="margin-bottom: 14px;">
+                            <span style="color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; display: block; margin-bottom: 2px;">Timestamp Recorded</span>
+                            <span style="color: var(--text-secondary); font-size: 13px;">{{ result.issue_date }}</span>
+                        </div>
+                        <div style="margin-bottom: 14px;">
+                            <span style="color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; display: block; margin-bottom: 2px;">Privacy State</span>
+                            <span style="background: rgba(56, 189, 248, 0.1); color: var(--accent-cyan); padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">
+                                {{ result.visibility|upper }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                {% if result.remarks and result.remarks != 'N/A' %}
+                <div style="margin-top: 1rem; padding: 12px 16px; background: rgba(255, 255, 255, 0.02); border-left: 3px solid var(--accent-cyan); border-radius: 4px;">
+                    <span style="color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; display: block; margin-bottom: 2px;">Official Remarks</span>
+                    <em style="color: var(--text-secondary); font-size: 0.95rem;">"{{ result.remarks }}"</em>
+                </div>
+                {% endif %}
+
+                <div style="margin-top: 1.75rem; display: flex; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--border-subtle); padding-top: 1.25rem;">
+                    {% if result.cert_pdf %}
+                        <a href="{{ url_for('static', filename='uploads/' + result.cert_pdf) }}" target="_blank" class="btn btn-primary">
+                            📄 View Original PDF ↗
+                        </a>
+                    {% endif %}
+                    {% if result.student_photo %}
+                        <a href="{{ url_for('static', filename='uploads/' + result.student_photo) }}" target="_blank" class="btn btn-secondary">
+                            👤 Recipient Photo ↗
+                        </a>
+                    {% endif %}
+                </div>
+            {% else %}
+                <div class="badge-invalid" style="margin-bottom: 1rem;">
+                    ❌ VERIFICATION FAILED (INVALID / FORGERY / PRIVATE)
+                </div>
+                <p style="color: #fca5a5; font-size: 1.05rem; line-height: 1.6;">
+                    {{ result.message }}
+                </p>
+                <p style="color: var(--text-secondary); font-size: 0.88rem; margin-top: 10px;">
+                    The submitted hash could not be validated against the <code>CertificateRegistry</code> smart contract, or access permissions restrict public evaluation.
+                </p>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <div id="qr-file-reader" style="width: 300px; height: 300px; position: absolute; left: -9999px; top: -9999px;"></div>
+    <script>
+        const statusEl = document.getElementById('scan_status');
+        const hashInput = document.getElementById('cert_hash_input');
+        const fileInput = document.getElementById('qr_file_input');
+        const form = document.getElementById('verifyForm');
+
+        let html5QrCode = null;
+        try {
+            html5QrCode = new Html5Qrcode("qr-file-reader");
+        } catch(e) {
+            console.warn("Html5Qrcode init:", e);
+        }
+
+        fileInput.addEventListener('change', e => {
+            if (!e.target.files || e.target.files.length === 0) return;
+            const imageFile = e.target.files[0];
+            statusEl.textContent = "Scanning QR code from file...";
+
+            if (html5QrCode) {
+                html5QrCode.scanFile(imageFile, false)
+                    .then(decodedText => {
+                        statusEl.textContent = "QR decoded successfully! Submitting...";
+                        hashInput.value = decodedText.trim();
+                        form.submit();
+                    })
+                    .catch(err => {
+                        console.warn("Client QR scan failed, falling back to server decode:", err);
+                        statusEl.textContent = "File selected. Ready to verify.";
+                    });
+            }
+        });
+
+        function onScanSuccess(decodedText) {
+            hashInput.value = decodedText.trim();
+            try { html5QrcodeScanner.clear(); } catch(e) {}
+            form.submit();
+        }
+
+        function onScanFailure(error) {
+            // benign continuous scanning
+        }
+
+        try {
+            let html5QrcodeScanner = new Html5QrcodeScanner("reader", {
+                fps: 10,
+                qrbox: { width: 250, height: 250 },
+                aspectRatio: 1.0
+            });
+            html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+        } catch (err) {
+            console.error("Camera scanner error:", err);
+        }
+    </script>
+    <script src="{{ url_for('static', filename='interactions.js') }}"></script>
+</body>
+</html>

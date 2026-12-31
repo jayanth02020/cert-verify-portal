@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Student Portal — CertChain</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <h2>🎓 CertChain — Student Portal</h2>
+        <div>
+            <a href="{{ url_for('verify') }}" class="btn">🔍 Verify</a>
+            <a href="{{ url_for('student_logout') }}" class="btn" style="background:#ef4444;">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}" style="padding: 10px; margin-bottom: 10px; border-radius: 6px; background: {{ '#10b981' if category == 'success' else '#ef4444' if category == 'danger' else '#f59e0b' }}22; border: 1px solid {{ '#10b981' if category == 'success' else '#ef4444' if category == 'danger' else '#f59e0b' }}; color: #f8fafc;">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2>Welcome, {{ student.name }}</h2>
+            </div>
+            <p style="margin: 1rem 0; color: #94a3b8;">
+                <strong>Roll Number:</strong> <span style="color: #fff;">{{ student.student_id }}</span> &nbsp;|&nbsp;
+                <strong>Department:</strong> <span style="color: #fff;">{{ student.department }}</span> &nbsp;|&nbsp;
+                <strong>CGPA:</strong> <span style="color: #fff;">{{ student.cgpa }}</span>
+            </p>
+        </div>
+
+        {% if certs|length > 0 %}
+            <h3 style="color: #38bdf8; margin-bottom: 1rem;">📜 Your Blockchain Certificates ({{ certs|length }})</h3>
+            {% for cert in certs %}
+            <div class="card" style="border-left: 3px solid #10b981;">
+                <div style="display: flex; gap: 30px; align-items: center; flex-wrap: wrap;">
+                    <!-- QR Code -->
+                    {% if cert.qr_code %}
+                    <div style="text-align: center;">
+                        <img src="{{ url_for('static', filename='qrcodes/' + cert.qr_code) }}" width="140" alt="QR Code" style="border-radius: 8px; border: 2px solid #334155; padding: 4px; background: #fff;">
+                        <br>
+                        <a href="{{ url_for('static', filename='qrcodes/' + cert.qr_code) }}" download class="btn" style="margin-top: 10px; font-size: 12px;">Download QR</a>
+                    </div>
+                    {% endif %}
+
+                    <div style="flex: 1;">
+                        <p><strong>Issuing Organization:</strong> <span style="color: #38bdf8;">{{ cert.issuer_name or 'N/A' }}</span></p>
+                        <p style="margin: 8px 0;"><strong>Blockchain Hash:</strong></p>
+                        <p><code style="color: #38bdf8; word-break: break-all;">{{ cert.cert_hash }}</code></p>
+                        <p style="margin: 8px 0;"><strong>Transaction Hash:</strong></p>
+                        <p><code style="color: #38bdf8; word-break: break-all;">{{ cert.tx_hash }}</code></p>
+                        <p style="margin: 8px 0;"><strong>Issue Date:</strong> {{ cert.issue_date or 'N/A' }}</p>
+                        <div style="margin-top: 15px; display: flex; gap: 10px;">
+                            {% if cert.cert_pdf %}
+                            <a href="{{ url_for('static', filename='uploads/' + cert.cert_pdf) }}" target="_blank" class="btn">View Certificate PDF</a>
+                            {% endif %}
+                            {% if cert.student_photo %}
+                            <a href="{{ url_for('static', filename='uploads/' + cert.student_photo) }}" target="_blank" class="btn">View Photo</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="card" style="border-left: 3px solid #f59e0b;">
+                <p style="color: #f59e0b;">Your account is registered, but no certificates have been issued to the blockchain yet. Please contact your institution's administrator.</p>
+            </div>
+        {% endif %}
+    </div>
+</body>
+</html>
