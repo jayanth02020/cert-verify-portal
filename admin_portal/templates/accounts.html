@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account Management & Revocation — Master Admin</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <div class="hero-arc-bg"></div>
+
+    <nav class="navbar">
+        <div class="nav-brand">
+            <img src="{{ url_for('static', filename='logo.png') }}" alt="CertChain Logo" class="brand-logo-img">
+            <div class="brand-text">
+                CertChain
+                <span class="brand-badge">Governance</span>
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="{{ url_for('view_requests') }}" class="btn btn-secondary" style="font-size: 13px; padding: 6px 14px;">⏳ Approvals Queue</a>
+            <a href="{{ url_for('view_accounts') }}" class="btn btn-primary" style="font-size: 13px; padding: 6px 14px;">👥 Account Control</a>
+            <span style="color: var(--text-dim); margin: 0 4px;">|</span>
+            <span style="color: var(--accent-cyan); font-size: 13px; font-weight: 600;">Master Admin</span>
+            <a href="{{ url_for('logout') }}" class="btn btn-danger" style="font-size: 13px; padding: 6px 14px;">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Flash notifications -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'success' if category == 'success' else 'danger' if category == 'danger' else 'warning' }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Header -->
+        <div style="margin-bottom: 2rem;">
+            <div class="eyebrow">IDENTITY LIFECYCLE • LEDGER REVOCATION</div>
+            <h1 class="hero-title" style="font-size: 2.2rem; margin-bottom: 0.5rem;">
+                Universal Account <span class="gradient-text">Governance</span>
+            </h1>
+            <p class="hero-subtitle" style="margin-bottom: 0;">
+                Supervise registered identities. Revoking an institution automatically calls <code>removeIssuer(address)</code> on the Ethereum blockchain and suspends portal authorization.
+            </p>
+        </div>
+
+        <!-- Accounts Table Card -->
+        <div class="card card-featured">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 10px;">
+                <div>
+                    <h3>👥 Global Identity Directory</h3>
+                    <p style="font-size: 0.88rem; margin-top: 2px;">
+                        Manage access lifecycles across Students, Academic Institutes, and Corporate Offices.
+                    </p>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <span class="badge" style="background: rgba(56, 189, 248, 0.1); color: var(--accent-cyan); padding: 4px 10px; border-radius: var(--radius-pill); font-size: 11px;">{{ institutes|length }} Institutes</span>
+                    <span class="badge" style="background: rgba(245, 158, 11, 0.1); color: var(--warning); padding: 4px 10px; border-radius: var(--radius-pill); font-size: 11px;">{{ offices|length }} Offices</span>
+                    <span class="badge" style="background: rgba(16, 185, 129, 0.1); color: var(--success); padding: 4px 10px; border-radius: var(--radius-pill); font-size: 11px;">{{ students|length }} Students</span>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Classification</th>
+                            <th>Entity / Recipient</th>
+                            <th>Email / Identity Key</th>
+                            <th>State</th>
+                            <th>On-Chain Signer Wallet</th>
+                            <th>Governance Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- 1. Institutes -->
+                        {% for inst in institutes %}
+                        <tr>
+                            <td>
+                                <span style="background: rgba(56, 189, 248, 0.12); color: var(--accent-cyan); border: 1px solid rgba(56, 189, 248, 0.3); padding: 3px 10px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 700; text-transform: uppercase;">
+                                    Institute
+                                </span>
+                            </td>
+                            <td><strong style="color: #ffffff;">{{ inst.name }}</strong></td>
+                            <td><span style="color: var(--text-secondary);">{{ inst.email }}</span></td>
+                            <td>
+                                {% if inst.status == 'approved' %}
+                                    <span class="status-pill status-approved">Approved</span>
+                                {% elif inst.status == 'revoked' %}
+                                    <span class="status-pill status-revoked">Revoked</span>
+                                {% else %}
+                                    <span class="status-pill status-pending">Pending</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if inst.wallet_address %}
+                                    <code style="color: var(--accent-cyan); font-family: var(--font-mono); font-size: 11px; background: rgba(56, 189, 248, 0.08); padding: 3px 8px; border-radius: 4px;">{{ inst.wallet_address }}</code>
+                                {% else %}
+                                    <span style="color: var(--text-muted); font-size: 12px;">Not Assigned</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if inst.status != 'revoked' %}
+                                <form action="{{ url_for('revoke_account', role='institute', user_id=inst._id) }}" method="POST" onsubmit="return confirm('REVOKE on-chain issuer authorization for {{ inst.name }}? This will execute removeIssuer() on the blockchain.');">
+                                    <button type="submit" class="btn btn-danger" style="padding: 4px 12px; font-size: 11px;">
+                                        🚫 Revoke On-Chain
+                                    </button>
+                                </form>
+                                {% else %}
+                                <span style="color: var(--danger); font-size: 12px; font-weight: 600;">Revoked</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+
+                        <!-- 2. Offices -->
+                        {% for off in offices %}
+                        <tr>
+                            <td>
+                                <span style="background: rgba(245, 158, 11, 0.12); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.3); padding: 3px 10px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 700; text-transform: uppercase;">
+                                    Office
+                                </span>
+                            </td>
+                            <td><strong style="color: #ffffff;">{{ off.name }}</strong></td>
+                            <td><span style="color: var(--text-secondary);">{{ off.email }}</span></td>
+                            <td>
+                                {% if off.status == 'approved' %}
+                                    <span class="status-pill status-approved">Approved</span>
+                                {% elif off.status == 'revoked' %}
+                                    <span class="status-pill status-revoked">Revoked</span>
+                                {% else %}
+                                    <span class="status-pill status-pending">Pending</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if off.wallet_address %}
+                                    <code style="color: var(--warning); font-family: var(--font-mono); font-size: 11px; background: rgba(245, 158, 11, 0.08); padding: 3px 8px; border-radius: 4px;">{{ off.wallet_address }}</code>
+                                {% else %}
+                                    <span style="color: var(--text-muted); font-size: 12px;">Not Assigned</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if off.status != 'revoked' %}
+                                <form action="{{ url_for('revoke_account', role='office', user_id=off._id) }}" method="POST" onsubmit="return confirm('REVOKE on-chain authorization for {{ off.name }}? This will execute removeIssuer() on the blockchain.');">
+                                    <button type="submit" class="btn btn-danger" style="padding: 4px 12px; font-size: 11px;">
+                                        🚫 Revoke On-Chain
+                                    </button>
+                                </form>
+                                {% else %}
+                                <span style="color: var(--danger); font-size: 12px; font-weight: 600;">Revoked</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+
+                        <!-- 3. Students -->
+                        {% for stu in students %}
+                        <tr>
+                            <td>
+                                <span style="background: rgba(16, 185, 129, 0.12); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.3); padding: 3px 10px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 700; text-transform: uppercase;">
+                                    Student
+                                </span>
+                            </td>
+                            <td><strong style="color: #ffffff;">{{ stu.name }}</strong></td>
+                            <td>
+                                <span style="color: var(--text-primary); font-family: var(--font-mono); font-size: 12px;">{{ stu.student_id or stu.email }}</span>
+                                <span style="color: var(--text-muted); font-size: 11px; display: block;">{{ stu.email }}</span>
+                            </td>
+                            <td>
+                                {% if stu.status == 'revoked' %}
+                                    <span class="status-pill status-revoked">Revoked</span>
+                                {% else %}
+                                    <span class="status-pill status-approved">Active</span>
+                                {% endif %}
+                            </td>
+                            <td><span style="color: var(--text-muted); font-size: 12px;">N/A (Recipient)</span></td>
+                            <td>
+                                {% if stu.status != 'revoked' %}
+                                <form action="{{ url_for('revoke_account', role='student', user_id=stu._id) }}" method="POST" onsubmit="return confirm('Revoke account access for student {{ stu.name }}?');">
+                                    <button type="submit" class="btn btn-danger" style="padding: 4px 12px; font-size: 11px;">
+                                        🚫 Revoke Access
+                                    </button>
+                                </form>
+                                {% else %}
+                                <span style="color: var(--danger); font-size: 12px; font-weight: 600;">Revoked</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+
+                        {% if (students|length + institutes|length + offices|length) == 0 %}
+                        <tr>
+                            <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 3rem 1rem;">
+                                No registered accounts found in the database.
+                            </td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='interactions.js') }}"></script>
+</body>
+</html>

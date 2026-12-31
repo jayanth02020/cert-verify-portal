@@ -20,11 +20,12 @@
                 <form method="POST" enctype="multipart/form-data" id="verifyForm">
                     <div class="form-group">
                         <label>Upload QR Code Image</label>
-                        <input type="file" id="qr_file_input" accept="image/*">
+                        <input type="file" name="qr_file" id="qr_file_input" accept="image/*">
+                        <small id="scan_status" style="color: #38bdf8; display: block; margin-top: 4px;"></small>
                     </div>
                     <div class="form-group">
                         <label>Certificate SHA-256 Hash</label>
-                        <input type="text" name="cert_hash" id="cert_hash_input" placeholder="e.g. 7f83b1657ff1fc53..." required>
+                        <input type="text" name="cert_hash" id="cert_hash_input" placeholder="e.g. 7f83b1657ff1fc53...">
                     </div>
                     <button type="submit" class="btn btn-success" style="width: 100%;">Verify on Blockchain</button>
                 </form>
@@ -61,35 +62,62 @@
         {% endif %}
     </div>
 
-    <!-- Hidden element for processing local file uploads -->
-    <div id="qr-file-reader" style="display: none;"></div>
-
+    <div id="qr-file-reader" style="width: 300px; height: 300px; position: absolute; left: -9999px; top: -9999px;"></div>
     <script>
-        const html5QrCode = new Html5Qrcode("qr-file-reader");
+        const statusEl = document.getElementById('scan_status');
+        const hashInput = document.getElementById('cert_hash_input');
         const fileInput = document.getElementById('qr_file_input');
+        const form = document.getElementById('verifyForm');
 
-        // Automatically reads uploaded QR file and fills hash field
+        let html5QrCode = null;
+        try {
+            html5QrCode = new Html5Qrcode("qr-file-reader");
+        } catch(e) {
+            console.warn("Html5Qrcode init:", e);
+        }
+
+        // File upload scanner
         fileInput.addEventListener('change', e => {
-            if (e.target.files.length == 0) return;
+            if (!e.target.files || e.target.files.length === 0) return;
             const imageFile = e.target.files[0];
-            html5QrCode.scanFile(imageFile, true)
-                .then(decodedText => {
-                    document.getElementById('cert_hash_input').value = decodedText;
-                    document.getElementById('verifyForm').submit();
-                })
-                .catch(err => {
-                    alert("Could not detect a valid QR code in this image. Please check the file or paste the hash manually.");
-                });
+            statusEl.textContent = "Scanning QR code from file...";
+
+            if (html5QrCode) {
+                // Pass false for renderImage to avoid DOM layout errors
+                html5QrCode.scanFile(imageFile, false)
+                    .then(decodedText => {
+                        statusEl.textContent = "QR decoded successfully! Submitting...";
+                        hashInput.value = decodedText.trim();
+                        form.submit();
+                    })
+                    .catch(err => {
+                        console.warn("Client QR scan failed, falling back to server decode:", err);
+                        statusEl.textContent = "File selected. Ready to verify.";
+                    });
+            }
         });
 
-        // Live camera scan callback
-        function onScanSuccess(decodedText, decodedResult) {
-            document.getElementById('cert_hash_input').value = decodedText;
-            html5QrcodeScanner.clear();
-            document.getElementById('verifyForm').submit();
+        // Live camera scan
+        function onScanSuccess(decodedText) {
+            hashInput.value = decodedText.trim();
+            try { html5QrcodeScanner.clear(); } catch(e) {}
+            form.submit();
         }
-        let html5QrcodeScanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: 250 });
-        html5QrcodeScanner.render(onScanSuccess);
+
+        function onScanFailure(error) {
+            // benign continuous scanning failure - do not alert
+        }
+
+        try {
+            let html5QrcodeScanner = new Html5QrcodeScanner("reader", {
+                fps: 10,
+                qrbox: { width: 250, height: 250 },
+                aspectRatio: 1.0
+            });
+            html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+        } catch (err) {
+            console.error("Camera scanner error:", err);
+        }
     </script>
 </body>
 </html>
